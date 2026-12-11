@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -7,9 +7,10 @@ import AuthSplit from "@/components/ambavi/AuthSplit";
 export default function ForgotPasswordForm({reset=false}) {
   const router=useRouter();
   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
-  const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);const [ready,setReady]=useState(!reset);
+  useEffect(()=>{if(!reset)return;const code=new URLSearchParams(window.location.search).get("code");if(!code){createClient().auth.getUser().then(({data:{user}})=>{setReady(Boolean(user));if(!user)setError("Reset link has expired or is missing. Request another reset email.");}).catch(()=>setError("Unable to verify reset session."));return;}createClient().auth.exchangeCodeForSession(code).then(({error})=>{if(error)setError("Invalid or expired reset link. Please request another.");else{setReady(true);window.history.replaceState(null,"",window.location.pathname);}}).catch(()=>setError("Unable to verify reset link."));},[reset]);
   async function submit(e) {
-    e.preventDefault();setError("");setMessage("");setBusy(true);
+    e.preventDefault();if(reset&&!ready)return;setError("");setMessage("");setBusy(true);
     try {
       const supabase=createClient();
       if(reset){
@@ -30,7 +31,7 @@ export default function ForgotPasswordForm({reset=false}) {
     <form onSubmit={submit} className="space-y-4">
       {reset?<div><label htmlFor="newpassword" className="mb-2 block text-sm font-semibold">New password</label><input id="newpassword" className="h-11 w-full rounded-xl border border-border px-3" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></div>:<div><label htmlFor="email" className="mb-2 block text-sm font-semibold">Email address</label><input id="email" className="h-11 w-full rounded-xl border border-border px-3" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>}
       {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{message&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
-      <button disabled={busy} className="h-11 w-full rounded-full bg-primary font-semibold text-white disabled:opacity-60">{busy?"Please wait…":reset?"Update password":"Send reset email"}</button>
+      <button disabled={busy||(reset&&!ready)} className="h-11 w-full rounded-full bg-primary font-semibold text-white disabled:opacity-60">{busy?"Please wait…":reset?"Update password":"Send reset email"}</button>
     </form>
   </AuthSplit>;
 }
