@@ -2,9 +2,13 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const dayInGeorgia = (date) => new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Tbilisi", year:"numeric", month:"2-digit", day:"2-digit",
-}).format(date);
+const dayInGeorgia = (date) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tbilisi", year:"numeric", month:"2-digit", day:"2-digit",
+  }).formatToParts(date);
+  const dict=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  return dict.year+"-"+dict.month+"-"+dict.day;
+};
 const dayBefore = (date) => dayInGeorgia(new Date(date.getTime()-86400000));
 
 /** Get the authenticated user's real Supabase data, cached within this server render. */
