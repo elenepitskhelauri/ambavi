@@ -2,8 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CANVAS_SIZE, drawGeorgianGlyph, scoreGlyphTrace } from "@/lib/georgian-glyph-guide";
-import { StrokeOrderSprite } from "@/components/ambavi/StrokeOrderReference";
+import { WRITING_HINTS } from "@/data/ambavi/writing-hints";
+import {
+  CANVAS_SIZE,
+  drawGeorgianGlyph,
+  drawLetterStartGuides,
+  scoreGlyphTrace,
+} from "@/lib/georgian-glyph-guide";
 
 function canvasFont(canvas) {
   return window.getComputedStyle(canvas).fontFamily ||
@@ -12,33 +17,31 @@ function canvasFont(canvas) {
 
 export default function AlphabetTracer({ letter }) {
   const canvasRef = useRef(null);
-  const activeStroke = useRef([]);
   const drawing = useRef(false);
+  const activeStroke = useRef([]);
   const [strokes, setStrokes] = useState([]);
   const [draft, setDraft] = useState([]);
-  const [mode, setMode] = useState("guided");
+  const [showGuide, setShowGuide] = useState(true);
+  const [showArrows, setShowArrows] = useState(true);
   const [fontReady, setFontReady] = useState(false);
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
+    let active = true;
     document.fonts.ready.then(() => {
-      if (mounted) setFontReady(true);
-    }).catch(() => {
-      if (mounted) setFontReady(true);
-    });
+      if (active) setFontReady(true);
+    }).catch(() => { if (active) setFontReady(true); });
     createClient().auth.getUser().then(({ data: { user } }) => {
-      if (mounted) setAuthenticated(Boolean(user));
+      if (active) setAuthenticated(Boolean(user));
     }).catch(() => {});
-    return () => { mounted = false; };
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
     setStrokes([]);
     setDraft([]);
-    setMode("guided");
     setResult(null);
     setSaving("");
     activeStroke.current = [];
@@ -50,44 +53,52 @@ export default function AlphabetTracer({ letter }) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(CANVAS_SIZE * scale);
-    canvas.height = Math.round(CANVAS_SIZE * scale);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-    // Do not paint opaque white in guided mode: the original stroke-order
-    // diagram is positioned directly underneath the transparent drawing pad.
+    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(CANVAS_SIZE * pixelRatio);
+    canvas.height = Math.round(CANVAS_SIZE * pixelRatio);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+    // Subtle notebook grid, like the earlier AMBAVI tracing canvas.
     ctx.lineWidth = 1;
     ctx.strokeStyle = "#EDF1F5";
     for (let n = 1; n < 4; n++) {
-      const p = n * (CANVAS_SIZE / 4);
+      const at = n * CANVAS_SIZE / 4;
       ctx.beginPath();
-      ctx.moveTo(p, 0); ctx.lineTo(p, CANVAS_SIZE);
-      ctx.moveTo(0, p); ctx.lineTo(CANVAS_SIZE, p);
+      ctx.moveTo(at, 0);
+      ctx.lineTo(at, CANVAS_SIZE);
+      ctx.moveTo(0, at);
+      ctx.lineTo(CANVAS_SIZE, at);
       ctx.stroke();
     }
 
-    if (mode === "challenge") {
-      drawGeorgianGlyph(ctx, letter.id, canvasFont(canvas), "rgba(217,36,43,0.22)");
+    const fontFamily = canvasFont(canvas);
+    if (showGuide) {
+      drawGeorgianGlyph(ctx, letter.id, fontFamily, "rgba(217,36,43,0.26)");
+    }
+    if (showArrows) {
+      drawLetterStartGuides(ctx, letter.id, fontFamily, WRITING_HINTS[letter.id]);
     }
 
-    ctx.strokeStyle = mode === "guided" ? "#D9242B" : "#18212F";
+    ctx.strokeStyle = "#18212F";
     ctx.lineWidth = 6;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    [...strokes, draft].forEach((stroke) => {
-      if (!stroke || stroke.length < 2) return;
+    [...strokes, draft].forEach((line) => {
+      if (!line || line.length < 2) return;
       ctx.beginPath();
-      stroke.forEach(([x, y], index) => {
-        if (index === 0) ctx.moveTo(x, y);
+      line.forEach(([x, y], i) => {
+        if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
     });
-  }, [letter.id, strokes, draft, mode, fontReady]);
+  }, [letter.id, strokes, draft, showGuide, showArrows, fontReady]);
 
-  function point(event) {
+  function position(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     return [
       Math.max(0, Math.min(CANVAS_SIZE, (event.clientX - rect.left) / rect.width * CANVAS_SIZE)),
@@ -99,7 +110,7 @@ export default function AlphabetTracer({ letter }) {
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     drawing.current = true;
-    activeStroke.current = [point(event)];
+    activeStroke.current = [position(event)];
     setDraft(activeStroke.current);
     setResult(null);
     setSaving("");
@@ -107,41 +118,48 @@ export default function AlphabetTracer({ letter }) {
 
   function move(event) {
     if (!drawing.current) return;
-    activeStroke.current = [...activeStroke.current, point(event)];
+    activeStroke.current = [...activeStroke.current, position(event)];
     setDraft(activeStroke.current);
   }
 
-  function end(event) {
+  function finish(event) {
     if (!drawing.current) return;
     drawing.current = false;
-    const finished = [...activeStroke.current, point(event)];
+    const finished = [...activeStroke.current, position(event)];
     if (finished.length > 1) setStrokes((prev) => [...prev, finished]);
     activeStroke.current = [];
     setDraft([]);
   }
 
-  const clear = () => {setStrokes([]);setDraft([]);setResult(null);setSaving("");};
-  function changeMode(next) {
-    if (next === mode) return;
-    clear();
-    setMode(next);
+  function undo() {
+    setStrokes((prev) => prev.slice(0, -1));
+    setResult(null);
+    setSaving("");
+  }
+
+  function clear() {
+    setStrokes([]);
+    setDraft([]);
+    setResult(null);
+    setSaving("");
   }
 
   async function check() {
     const canvas = canvasRef.current;
-    if (!canvas || mode !== "challenge" || !strokes.length) return;
+    if (!canvas || !strokes.length) return;
     const outcome = scoreGlyphTrace(letter.id, canvasFont(canvas), strokes);
     setResult(outcome);
     setSaving("");
+
     if (!authenticated) return;
     try {
       const db = createClient();
-      const { data: { user } } = await db.auth.getUser();
-      if (!user) return;
-      const { data: current, error: readError } = await db.from("alphabet_progress")
+      const { data: { user }, error: authError } = await db.auth.getUser();
+      if (authError || !user) throw Error("Please sign in again.");
+      const { data: previous, error: readError } = await db.from("alphabet_progress")
         .select("best_score").eq("user_id", user.id).eq("letter", letter.id).maybeSingle();
       if (readError) throw readError;
-      const best = Math.max(current?.best_score || 0, outcome.score);
+      const best = Math.max(previous?.best_score || 0, outcome.score);
       const { error } = await db.from("alphabet_progress").upsert({
         user_id: user.id,
         letter: letter.id,
@@ -151,66 +169,45 @@ export default function AlphabetTracer({ letter }) {
       if (error) throw error;
       setSaving("Saved to your AMBAVI account.");
     } catch {
-      setSaving("Score could not be saved. Please try again.");
+      setSaving("Could not save your score. Please try again.");
     }
   }
 
   return (
     <div className="mt-5">
-      <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
-        <button type="button" onClick={() => changeMode("guided")}
-          aria-pressed={mode === "guided"}
-          className={`rounded-xl px-3 py-3 text-xs font-bold sm:text-sm ${mode === "guided" ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}>
-          1. Guided writing · arrows
-        </button>
-        <button type="button" onClick={() => changeMode("challenge")}
-          aria-pressed={mode === "challenge"}
-          className={`rounded-xl px-3 py-3 text-xs font-bold sm:text-sm ${mode === "challenge" ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}>
-          2. Shape challenge · save
-        </button>
+      <div className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-foreground">
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={showGuide} onChange={(event) => setShowGuide(event.target.checked)} />
+          Show Georgian letter
+        </label>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" checked={showArrows} onChange={(event) => setShowArrows(event.target.checked)} />
+          Show writing arrows
+        </label>
       </div>
-
-      <p className="mb-3 text-center text-xs leading-5 text-muted-foreground">
-        {mode === "guided"
-          ? "Follow the blue arrows and stroke numbers for this Georgian letter. Trace in red with your finger, mouse or stylus."
-          : "Now write over the pale red letter without arrows. Shape similarity—not stroke direction—is scored."}
+      <canvas
+        ref={canvasRef}
+        width={CANVAS_SIZE}
+        height={CANVAS_SIZE}
+        onPointerDown={begin}
+        onPointerMove={move}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        className="ka mx-auto block aspect-square w-full max-w-[360px] touch-none rounded-2xl border border-border bg-white shadow-inner"
+        aria-label={`Draw the Georgian letter ${letter.id}`}
+      />
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        <span className="font-semibold text-green-700">Green numbered dot</span> = start here.
+        {" "}<span className="font-semibold text-primary">Red arrow</span> = direction.
       </p>
-
-      <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-2xl border border-border bg-white shadow-inner">
-        {mode === "guided" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-75">
-          <StrokeOrderSprite letter={letter.id} zoom={1.36}/>
-        </div>}
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_SIZE}
-          height={CANVAS_SIZE}
-          onPointerDown={begin}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
-          className="ka absolute inset-0 h-full w-full touch-none"
-          aria-label={`Practise writing the Georgian letter ${letter.id}`}
-        />
-      </div>
-
-      <div className="mt-3 min-h-6 text-center text-xs text-muted-foreground">
-        {mode === "guided"
-          ? "Blue arrows = drawing direction. Numbers = stroke sequence. This is one documented handwriting style."
-          : "The shape score compares your trace with a typeset Georgian letter, not a handwriting stroke model."}
-      </div>
-
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={() => {setStrokes(p=>p.slice(0,-1));setResult(null);}}
-          disabled={!strokes.length} className="rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-40">Undo</button>
+        <button type="button" onClick={undo} disabled={!strokes.length}
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-40">Undo</button>
         <button type="button" onClick={clear} disabled={!strokes.length}
           className="rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-40">Clear</button>
-        {mode === "guided"
-          ? <button type="button" onClick={() => changeMode("challenge")}
-              className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white">Next: practice without arrows →</button>
-          : <button type="button" onClick={check} disabled={!strokes.length}
-              className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">Check handwriting & save</button>}
+        <button type="button" onClick={check} disabled={!strokes.length}
+          className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">Check handwriting</button>
       </div>
-
       {result && (
         <div role="status" className="mx-auto mt-5 max-w-lg rounded-2xl border border-border bg-accent p-4">
           <p className="font-display text-xl font-extrabold">{result.score}% shape match</p>
@@ -218,10 +215,10 @@ export default function AlphabetTracer({ letter }) {
           {saving && <p className="mt-1 text-xs text-muted-foreground">{saving}</p>}
         </div>
       )}
-      <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
-        The guides show one published handwriting convention; alternative forms exist.
-        Shape scores do not verify starting points or stroke order.
-        {" "}{authenticated ? "Shape-challenge scores can be saved to your account." : "Sign in to save practice."}
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        {authenticated
+          ? "Your best handwriting score is saved to your account."
+          : "Sign in to save your handwriting score."}
       </p>
     </div>
   );
