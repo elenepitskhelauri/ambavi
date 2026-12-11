@@ -15,7 +15,7 @@ async function Content(){
        <span className="ka text-3xl font-extrabold text-primary">{l.id}</span><span className="text-xs text-muted-foreground">{scores.has(l.id)?`${scores.get(l.id)}% match`:l.translit}</span>
      </Link>)}
    </div>
-   <div className="mt-8 rounded-3xl border border-border bg-white p-6"><h2 className="font-display text-xl font-bold">Start with Georgian ა</h2><p className="mt-2 text-sm text-muted-foreground">Every letter has a real Mkhedruli silhouette. Stroke-direction hints are shown only where documented.</p><Link href="/alphabet/%E1%83%90" className="mt-4 inline-flex rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white">Practice writing ა →</Link></div>
+   <div className="mt-8 rounded-3xl border border-border bg-white p-6"><h2 className="font-display text-xl font-bold">Start with Georgian ა</h2><p className="mt-2 text-sm text-muted-foreground">Every letter has a real Mkhedruli silhouette. Every letter now has its own blue-arrow writing guide, followed by free drawing practice.</p><Link href="/alphabet/%E1%83%90" className="mt-4 inline-flex rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white">Practice writing ა →</Link></div>
  </StudentShell>;
 }
 export default function Page(){return <Suspense fallback={<p className="p-7">Loading your alphabet…</p>}><Content/></Suspense>}
