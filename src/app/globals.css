@@ -14,7 +14,7 @@
 }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-body); }
-.ka { font-family: "Noto Sans Georgian", var(--font-body); line-height: 1.55; }
+.ka { font-family: var(--font-georgian), "Noto Sans Georgian", sans-serif; line-height: 1.55; }
 /* Georgian flag: slow, gentle wave */
 @keyframes flagWave {
   0%,
