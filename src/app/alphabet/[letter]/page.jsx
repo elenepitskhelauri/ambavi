@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { Suspense } from "react";
 import { LETTERS } from "@/data/ambavi/letters";
 import AlphabetTracer from "@/components/ambavi/AlphabetTracer";
-export default async function Page({params}) {
+async function LetterContent({params}) {
  const {letter:id}=await params;
  const letter=LETTERS.find(l=>l.id===decodeURIComponent(id));
  if(!letter)notFound();
@@ -16,3 +15,5 @@ export default async function Page({params}) {
    </div>
  </main>;
 }
+
+export default function Page({params}){return <Suspense fallback={<main className="min-h-screen p-8 text-muted-foreground">Loading the Georgian alphabet…</main>}><LetterContent params={params}/></Suspense>}
