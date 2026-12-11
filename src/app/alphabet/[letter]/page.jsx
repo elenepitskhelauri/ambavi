@@ -1,0 +1,18 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { LETTERS } from "@/data/ambavi/letters";
+import AlphabetTracer from "@/components/ambavi/AlphabetTracer";
+export default async function Page({params}) {
+ const {letter:id}=await params;
+ const letter=LETTERS.find(l=>l.id===decodeURIComponent(id));
+ if(!letter)notFound();
+ return <main className="mx-auto min-h-screen max-w-5xl px-5 py-10">
+   <Link href="/alphabet" className="text-sm font-semibold text-primary">← All 33 letters</Link>
+   <div className="mt-6 grid gap-8 lg:grid-cols-2">
+     <section className="rounded-3xl border border-border bg-white p-8"><p className="text-xs font-bold uppercase tracking-widest text-primary">Georgian alphabet · Mkhedruli</p><div className="ka mt-4 text-9xl font-extrabold text-primary">{letter.id}</div><h1 className="mt-4 font-display text-3xl font-extrabold">{letter.name} — {letter.translit}</h1><p className="mt-3 text-sm text-muted-foreground">{letter.hint}</p><div className="mt-8 rounded-2xl bg-secondary/60 p-4"><p className="ka text-3xl font-bold">{letter.word}</p><p className="mt-1 text-sm text-muted-foreground">{letter.wordEn}</p></div><Link href="/signup" className="mt-8 inline-flex rounded-full border border-primary px-5 py-2.5 font-semibold text-primary">Create a free account</Link></section>
+     <section className="rounded-3xl border border-border bg-white p-6"><h2 className="font-display text-xl font-extrabold">Practice handwriting</h2><p className="mt-2 text-sm text-muted-foreground">Trace the faded guide using your mouse, finger or stylus.</p><AlphabetTracer letter={letter} authenticated={false}/></section>
+   </div>
+ </main>;
+}
