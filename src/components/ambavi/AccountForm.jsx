@@ -51,7 +51,9 @@ export default function AccountForm({ mode }) {
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
-        router.replace("/dashboard"); router.refresh();
+        const requested = new URLSearchParams(window.location.search).get("next") || "/dashboard";
+        const destination = requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\") ? requested : "/dashboard";
+        router.replace(destination); router.refresh();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");

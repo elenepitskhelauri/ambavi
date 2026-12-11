@@ -1,17 +1,10 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import StudentShell from "@/components/ambavi/StudentShell";
+import ProfileEditor from "@/components/ambavi/ProfileEditor";
+import { getLearner } from "@/lib/ambavi/learner";
 export const metadata={title:"My profile — AMBAVI"};
-async function ProfileContent(){
- const supabase=await createClient();
- const {data:{user}}=await supabase.auth.getUser();
- if(!user)redirect("/login");
- const {data:p}=await supabase.from("profiles").select("display_name,country_of_origin,native_language,proficiency,learning_goal,practice_schedule").eq("id",user.id).single();
- return <StudentShell><h1 className="font-display text-3xl font-extrabold">My profile</h1><div className="mt-6 max-w-xl rounded-3xl border border-border bg-white p-6"><dl className="space-y-4">{[["Full name",p?.display_name||"Not set"],["Email",user.email||""],["Country of origin",p?.country_of_origin||"Not set"],["Native language",p?.native_language||"Not set"],["Georgian level",p?.proficiency||"Not set"],["Learning goal",p?.learning_goal||"Not set"],["Practice schedule",p?.practice_schedule||"Not set"]].map(([title,value])=><div key={title} className="border-b border-border pb-3"><dt className="text-xs uppercase tracking-widest text-muted-foreground">{title}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}</dl><Link href="/learn" className="mt-5 inline-flex rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white">Continue learning</Link></div></StudentShell>;
+async function Content(){
+ const {user,profile}=await getLearner();
+ return <StudentShell><p className="text-xs font-bold uppercase tracking-widest text-primary">ACCOUNT</p><h1 className="mt-2 font-display text-3xl font-extrabold">My profile</h1><p className="mt-2 text-sm text-muted-foreground">Your details are saved in Supabase and stay with you across pages, devices and sign-ins.</p><ProfileEditor initial={profile} email={user.email||""}/></StudentShell>;
 }
-
-export default function Page() {
- return <Suspense fallback={<main className="min-h-screen bg-background px-6 py-14 text-sm text-muted-foreground">Loading your AMBAVI learning experience…</main>}><ProfileContent/></Suspense>;
-}
+export default function Page(){return <Suspense fallback={<p className="p-7">Loading profile…</p>}><Content/></Suspense>}
