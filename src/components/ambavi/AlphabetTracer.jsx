@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { evaluateStrokes } from "@/lib/strokes";
 import { createClient } from "@/lib/supabase/client";
 
-export default function AlphabetTracer({letter,authenticated=false}) {
+export default function AlphabetTracer({letter}) {
  const canvasRef=useRef(null);
  const drawing=useRef(false),current=useRef([]);
  const [strokes,setStrokes]=useState([]);
  const [result,setResult]=useState(null);
  const [saving,setSaving]=useState("");
+ const [authenticated,setAuthenticated]=useState(false);
+ useEffect(()=>{let alive=true;createClient().auth.getUser().then(({data:{user}})=>{if(alive)setAuthenticated(Boolean(user));}).catch(()=>{});return()=>{alive=false};},[]);
  useEffect(()=>{
   const c=canvasRef.current;if(!c)return;
   const ctx=c.getContext("2d"); if(!ctx)return;
@@ -29,7 +31,9 @@ export default function AlphabetTracer({letter,authenticated=false}) {
   try {
     const db=createClient();const {data:{user}}=await db.auth.getUser();
     if(!user)return;
-    const {error}=await db.from("alphabet_progress").upsert({user_id:user.id,letter:letter.id,best_score:Math.round(Math.max(0,Math.min(100,res.score)))},{onConflict:"user_id,letter"});
+    const {data:existing}=await db.from("alphabet_progress").select("best_score").eq("user_id",user.id).eq("letter",letter.id).maybeSingle();
+    const best=Math.max(existing?.best_score||0,Math.round(Math.max(0,Math.min(100,res.score))));
+    const {error}=await db.from("alphabet_progress").upsert({user_id:user.id,letter:letter.id,best_score:best,updated_at:new Date().toISOString()},{onConflict:"user_id,letter"});
     if(error)throw error;
     setSaving("Saved to your account");
   }catch{setSaving("Could not save. Try again.");}
