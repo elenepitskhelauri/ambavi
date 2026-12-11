@@ -34,7 +34,7 @@ export default function AccountForm({ mode }) {
           email: email.trim(), password,
           options: {
             emailRedirectTo: window.location.origin + "/auth/callback?next=/onboarding",
-            data: { display_name: fullName.trim() },
+            data: { display_name: fullName.trim(), country_of_origin: country, native_language: language, proficiency: level },
           },
         });
         if (authError) throw authError;
