@@ -1,15 +1,14 @@
 /**
  * The 33 Mkhedruli letters.
- * `strokes` are editable reference paths in a 0–100 box (y grows downward), in the
- * order a learner should draw them. They are a teaching model for the tracing
- * checker — not a certified handwriting-recognition dataset — and can be replaced
- * by a reviewer without touching any component.
+ * The old "s" paths came from a rough prototype and are NOT reliable letter shapes.
+ * The new handwriting canvas uses the true Georgian font glyph for both tracing
+ * and shape feedback. Direction hints are provided separately only where reviewed.
  */
 export const LETTERS = [
-  { id: "ა", name: "ან", translit: "a", hint: "like a in father", word: "ამბავი", wordEn: "story", s: [[[52, 26], [40, 24], [30, 33], [26, 47], [29, 62], [38, 72], [50, 76], [59, 69], [61, 56], [57, 45], [51, 38]], [[58, 42], [60, 63], [67, 79], [75, 84]]] },
-  { id: "ბ", name: "ბან", translit: "b", hint: "like b in book", word: "ბავშვი", wordEn: "child", s: [[[30, 22], [30, 80]], [[30, 40], [44, 33], [57, 40], [61, 55], [54, 69], [40, 71], [30, 66]]] },
-  { id: "გ", name: "გან", translit: "g", hint: "like g in good", word: "გული", wordEn: "heart", s: [[[64, 28], [50, 22], [36, 29], [30, 43], [32, 59], [43, 68], [56, 67], [62, 58]], [[62, 30], [60, 56], [62, 76], [69, 85]]] },
-  { id: "დ", name: "დონ", translit: "d", hint: "like d in door", word: "დედა", wordEn: "mother", s: [[[30, 24], [42, 24], [42, 80]], [[42, 40], [56, 35], [65, 47], [63, 64], [50, 72], [42, 66]]] },
+  { id: "ა", name: "ანი", translit: "a", hint: "like a in father", word: "ამბავი", wordEn: "story", s: [[[52, 26], [40, 24], [30, 33], [26, 47], [29, 62], [38, 72], [50, 76], [59, 69], [61, 56], [57, 45], [51, 38]], [[58, 42], [60, 63], [67, 79], [75, 84]]] },
+  { id: "ბ", name: "ბანი", translit: "b", hint: "like b in book", word: "ბავშვი", wordEn: "child", s: [[[30, 22], [30, 80]], [[30, 40], [44, 33], [57, 40], [61, 55], [54, 69], [40, 71], [30, 66]]] },
+  { id: "გ", name: "განი", translit: "g", hint: "like g in good", word: "გული", wordEn: "heart", s: [[[64, 28], [50, 22], [36, 29], [30, 43], [32, 59], [43, 68], [56, 67], [62, 58]], [[62, 30], [60, 56], [62, 76], [69, 85]]] },
+  { id: "დ", name: "დონი", translit: "d", hint: "like d in door", word: "დედა", wordEn: "mother", s: [[[30, 24], [42, 24], [42, 80]], [[42, 40], [56, 35], [65, 47], [63, 64], [50, 72], [42, 66]]] },
   { id: "ე", name: "ენ", translit: "e", hint: "like e in bed", word: "ენა", wordEn: "language", s: [[[62, 27], [46, 25], [34, 34], [30, 49], [36, 63], [50, 69], [62, 62]], [[37, 48], [58, 48]]] },
   { id: "ვ", name: "ვინ", translit: "v", hint: "like v in vase", word: "ვაზა", wordEn: "vase", s: [[[28, 26], [33, 45], [43, 61], [53, 71], [63, 65], [66, 50]]] },
   { id: "ზ", name: "ზენ", translit: "z", hint: "like z in zoo", word: "ზღვა", wordEn: "sea", s: [[[30, 30], [50, 23], [61, 33], [43, 50], [34, 58], [44, 72], [62, 70]]] },
