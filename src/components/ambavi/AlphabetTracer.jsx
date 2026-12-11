@@ -177,7 +177,7 @@ export default function AlphabetTracer({ letter }) {
         {hints.length > 0 && (
           <label className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" checked={showArrows} onChange={(e) => setShowArrows(e.target.checked)} />
-            Start arrows
+            Example start arrow
           </label>
         )}
       </div>
@@ -196,8 +196,8 @@ export default function AlphabetTracer({ letter }) {
 
       <div className="mt-3 min-h-5 text-center text-xs text-muted-foreground">
         {hints.length > 0
-          ? <span><span className="font-semibold text-green-700">Green 1</span> = starting point. <span className="font-semibold text-primary">Red arrow</span> = initial movement.</span>
-          : <span>Trace the real Georgian letter shape. Numbered stroke directions are being reviewed for this letter.</span>}
+          ? <span><span className="font-semibold text-green-700">Green 1</span> = one documented starting-area example. <span className="font-semibold text-primary">Red arrow</span> = initial direction (bottom to top). This is not the only handwriting method.</span>
+          : <span>Trace the Georgian letter. We have hidden unverified starting arrows because the writing direction differs between letters and handwriting methods.</span>}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -214,7 +214,7 @@ export default function AlphabetTracer({ letter }) {
         </div>
       )}
       <p className="mt-3 text-center text-xs text-muted-foreground">
-        Visual tracing feedback only; this is not an official handwriting or stroke-order assessment.
+        Visual tracing feedback only; this checks letter shape, not stroke order or start direction.
         {" "}{authenticated ? "Your best practice score can be saved to your account." : "Sign in to save your practice."}
       </p>
     </div>
