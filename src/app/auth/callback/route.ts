@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, request.url));
+    if (!error) { const base = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin; return NextResponse.redirect(new URL(next, base)); }
   }
   return NextResponse.redirect(new URL("/login?error=confirmation", request.url));
 }
