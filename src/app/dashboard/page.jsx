@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import StudentShell from "@/components/ambavi/StudentShell";
 import Lion from "@/components/ambavi/brand/Lion";
 export const metadata={title:"Dashboard — AMBAVI"};
-export default async function Dashboard(){
+async function DashboardContent(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)redirect("/login");
@@ -31,4 +32,8 @@ export default async function Dashboard(){
   </div>
   <p className="mt-6 text-xs text-muted-foreground">XP reflects completed free lessons. Paid plans, booking, and advanced awards are not yet connected.</p>
  </StudentShell>;
+}
+
+export default function Page() {
+ return <Suspense fallback={<main className="min-h-screen bg-background px-6 py-14 text-sm text-muted-foreground">Loading your AMBAVI learning experience…</main>}><DashboardContent/></Suspense>;
 }
