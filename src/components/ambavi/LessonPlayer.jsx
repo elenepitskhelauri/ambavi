@@ -3,8 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Lion from "@/components/ambavi/brand/Lion";
-import { createClient } from "@/lib/supabase/client";
-export default function LessonPlayer({lesson,userId}){
+export default function LessonPlayer({lesson}){
  const router=useRouter();const [step,setStep]=useState(0);const [answers,setAnswers]=useState({});
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [done,setDone]=useState(false);
  const steps=Array.isArray(lesson.content?.steps)?lesson.content.steps:[];
@@ -16,7 +15,7 @@ export default function LessonPlayer({lesson,userId}){
  async function finish(){
    setBusy(true);setError("");
    try{
-     const res=await fetch(`/api/lessons/${encodeURIComponent(lesson.slug)}/complete`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({score})});
+     const res=await fetch(`/api/lessons/${encodeURIComponent(lesson.slug)}/complete`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})});
      const data=await res.json();
      if(!res.ok)throw Error(data.error||"Unable to save lesson progress.");
      setDone(true);router.refresh();
