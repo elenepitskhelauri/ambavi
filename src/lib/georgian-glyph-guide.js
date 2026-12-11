@@ -44,59 +44,101 @@ export function drawGeorgianGlyph(ctx, character, fontFamily, fillStyle = "#F3B4
   };
 }
 
-export function drawStartArrows(ctx, bounds, hints) {
-  if (!Array.isArray(hints)) return;
-  hints.forEach((hint, index) => {
-    const a = [
-      bounds.x + bounds.w * hint.start[0],
-      bounds.y + bounds.h * hint.start[1],
-    ];
-    const b = [
-      bounds.x + bounds.w * hint.toward[0],
-      bounds.y + bounds.h * hint.toward[1],
-    ];
-    const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (distance < 7) return;
+/**
+ * Integrate letter-specific starting points with the typeset Mkhedruli glyph.
+ * The ink snap keeps numbered dots and arrows aligned with the visible
+ * letter even when the font changes its dimensions or has a descender.
+ */
+export function drawLetterStartGuides(ctx, character, fontFamily, hints) {
+  if (!Array.isArray(hints) || hints.length === 0) return;
+
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = maskCanvas.height = CANVAS_SIZE;
+  const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+  if (!maskCtx) return;
+  const bounds = drawGeorgianGlyph(maskCtx, character, fontFamily, "#111111");
+  const pixels = maskCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
+
+  function nearestInk(point) {
+    const targetX = bounds.x + bounds.w * point[0];
+    const targetY = bounds.y + bounds.h * point[1];
+    const centreX = Math.max(0, Math.min(CANVAS_SIZE - 1, Math.round(targetX)));
+    const centreY = Math.max(0, Math.min(CANVAS_SIZE - 1, Math.round(targetY)));
+    let bestX = centreX;
+    let bestY = centreY;
+    let bestDistance = Infinity;
+
+    // A small local search makes the dot sit on the real glyph rather
+    // than arbitrarily on the old prototype coordinate path.
+    const radius = Math.max(26, Math.min(85, Math.round(Math.max(bounds.w, bounds.h) * 0.30)));
+    for (let y = Math.max(0, centreY - radius); y <= Math.min(CANVAS_SIZE - 1, centreY + radius); y += 2) {
+      for (let x = Math.max(0, centreX - radius); x <= Math.min(CANVAS_SIZE - 1, centreX + radius); x += 2) {
+        if (pixels[(y * CANVAS_SIZE + x) * 4 + 3] < 60) continue;
+        const distance = (x - targetX) ** 2 + (y - targetY) ** 2;
+        if (distance < bestDistance) {
+          bestX = x;
+          bestY = y;
+          bestDistance = distance;
+        }
+      }
+    }
+    return [bestX, bestY];
+  }
+
+  hints.forEach(([sx, sy, tx, ty], index) => {
+    const start = nearestInk([sx, sy]);
+    const toward = nearestInk([tx, ty]);
+
+    // If the target is indistinguishable after snapping, use the
+    // intended movement direction to keep a short arrow visible.
+    let dx = toward[0] - start[0];
+    let dy = toward[1] - start[1];
+    let distance = Math.hypot(dx, dy);
+    if (distance < 12) {
+      dx = (tx - sx) * bounds.w;
+      dy = (ty - sy) * bounds.h;
+      distance = Math.hypot(dx, dy);
+    }
+    if (distance < 1) return;
+    const ux = dx / distance, uy = dy / distance;
+    const endX = start[0] + ux * Math.min(48, Math.max(26, distance));
+    const endY = start[1] + uy * Math.min(48, Math.max(26, distance));
+    const angle = Math.atan2(uy, ux);
 
     ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
     ctx.strokeStyle = "#D9242B";
     ctx.fillStyle = "#D9242B";
-    ctx.lineWidth = 3.2;
-
-    const sx = a[0] + Math.cos(angle) * 12;
-    const sy = a[1] + Math.sin(angle) * 12;
-
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(b[0], b[1]);
+    ctx.moveTo(start[0] + ux * 11, start[1] + uy * 11);
+    ctx.lineTo(endX, endY);
     ctx.stroke();
 
-    const head = 11;
+    const arrowHead = 9;
     ctx.beginPath();
-    ctx.moveTo(b[0], b[1]);
-    ctx.lineTo(b[0] - Math.cos(angle - Math.PI / 6) * head,
-      b[1] - Math.sin(angle - Math.PI / 6) * head);
-    ctx.lineTo(b[0] - Math.cos(angle + Math.PI / 6) * head,
-      b[1] - Math.sin(angle + Math.PI / 6) * head);
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - Math.cos(angle - Math.PI / 6) * arrowHead,
+               endY - Math.sin(angle - Math.PI / 6) * arrowHead);
+    ctx.lineTo(endX - Math.cos(angle + Math.PI / 6) * arrowHead,
+               endY - Math.sin(angle + Math.PI / 6) * arrowHead);
     ctx.closePath();
     ctx.fill();
 
-    // Green circle identifies where to place the pen, with its step number.
     ctx.beginPath();
     ctx.fillStyle = "#15803D";
     ctx.strokeStyle = "#FFFFFF";
     ctx.lineWidth = 2.5;
-    ctx.arc(a[0], a[1], 12, 0, Math.PI * 2);
+    ctx.arc(start[0], start[1], 11, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
     ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "bold 12px system-ui, sans-serif";
-    ctx.fillText(String(index + 1), a[0], a[1] + 0.5);
+    ctx.fillText(String(index + 1), start[0], start[1] + 0.5);
     ctx.restore();
   });
 }

@@ -5,7 +5,6 @@ import { LETTERS } from "@/data/ambavi/letters";
 import { getLearner } from "@/lib/ambavi/learner";
 import StudentShell from "@/components/ambavi/StudentShell";
 import AlphabetTracer from "@/components/ambavi/AlphabetTracer";
-import StrokeOrderReference from "@/components/ambavi/StrokeOrderReference";
 async function Content({params}) {
  await getLearner();
  const {letter:id}=await params;
@@ -25,9 +24,8 @@ async function Content({params}) {
      </section>
      <section className="rounded-3xl border border-border bg-white p-6">
        <h2 className="font-display text-2xl font-bold">Practice handwriting</h2>
-       <p className="mt-2 text-sm text-muted-foreground">All 33 letters now have their own handwriting-direction diagram with arrows. Follow the blue arrows first, then practise the shape without arrows.</p>
-       <StrokeOrderReference letter={letter.id}/><AlphabetTracer letter={letter}/>
-       <p className="mt-4 text-xs text-muted-foreground">Source: Jaqeli/Carnby, Wikimedia Commons public-domain Mkhedruli stroke-direction chart. This is one documented writing style; alternatives exist.</p>
+       <p className="mt-2 text-sm text-muted-foreground">Trace the faded Georgian letter. Follow the numbered starting points and arrows as you practise writing.</p>
+       <AlphabetTracer letter={letter}/>
      </section>
    </div>
  </StudentShell>;
