@@ -9,17 +9,18 @@ export async function POST(request:NextRequest) {
  let input:{answers?:unknown};
  try{input=await request.json();}catch{return NextResponse.json({error:"Invalid request."},{status:400});}
  if(!input||!Array.isArray(input.answers))return NextResponse.json({error:"Answers are required."},{status:400});
+ const answers:number[]=input.answers;
  const {data:lessons,error:lessonError}=await db.from("lessons").select("slug,content").eq("is_free",true).order("position");
  if(lessonError)return NextResponse.json({error:"Unable to load assessment questions."},{status:503});
  const questions=(lessons||[]).flatMap(lesson=>(lesson.content?.steps||[])
   .map((step:{type?:string;options?:string[];answer?:number;prompt?:string;explain?:string},index:number)=>({...step,key:lesson.slug+":"+index}))
   .filter((step:{type?:string})=>step.type==="choice"));
  if(!questions.length)return NextResponse.json({error:"No assessment questions are available."},{status:503});
- if(input.answers.length!==questions.length||
-  questions.some((q,i)=>!Number.isInteger(input.answers?.[i])||
-   (input.answers?.[i] as number)<0 || (input.answers?.[i] as number)>=(q.options?.length||0)))
+ if(answers.length!==questions.length||
+  questions.some((q,i)=>!Number.isInteger(answers[i])||
+   (answers[i] as number)<0 || (answers[i] as number)>=(q.options?.length||0)))
   return NextResponse.json({error:"Answer every question."},{status:400});
- const wrong=questions.filter((q,i)=>input.answers?.[i]!==q.answer);
+ const wrong=questions.filter((q,i)=>answers[i]!==q.answer);
  const correct=questions.length-wrong.length;
  const score=Math.round(100*correct/questions.length);
  const {error:saveError}=await db.from("assessment_attempts").insert({
@@ -31,7 +32,7 @@ export async function POST(request:NextRequest) {
   const {error:missedError}=await db.from("learning_mistakes").insert(wrong.map(q=>{
     const i=questions.indexOf(q);return {
       user_id:user.id,question_key:q.key,question:q.prompt||"Question",
-      selected_answer:q.options?.[input.answers?.[i] as number]||"",
+      selected_answer:q.options?.[answers[i] as number]||"",
       correct_answer:q.options?.[q.answer||0]||"",
       explanation:q.explain||""
     };
