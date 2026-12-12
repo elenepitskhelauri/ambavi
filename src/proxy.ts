@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const protectedRoutes=new Set(["dashboard","onboarding","learn","lesson","profile","alphabet","survival-kit","assessments","passport","majors","ear-trainer","dictation","mistakes","font-challenge","shadowing","scan-learn","arena","certificates","tutors","bookings","plans","referrals","settings"]);
+const protectedRoutes=new Set(["reviews","dashboard","onboarding","learn","lesson","profile","alphabet","survival-kit","assessments","passport","majors","ear-trainer","dictation","mistakes","font-challenge","shadowing","scan-learn","arena","certificates","tutors","bookings","plans","referrals","settings"]);
 export async function proxy(request: NextRequest){
  let response=NextResponse.next({request});
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

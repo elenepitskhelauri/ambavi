@@ -57,6 +57,7 @@ async function Content(){
      ["Georgian Passport","See your achievements and real XP","/passport","♙"]].map(([title,sub,href,glyph])=>
      <Link key={href} href={href} className="rounded-[1.4rem] border border-border bg-white p-5 transition hover:border-primary hover:shadow-md"><span className="text-3xl font-bold text-primary">{glyph}</span><h3 className="mt-3 font-display font-bold">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{sub}</p></Link>)}
  </div>
+ <Link className="mt-6 inline-block font-semibold text-primary" href="/reviews">Write or edit your review</Link>
  </StudentShell>;
 }
 export default function Page(){return <Suspense fallback={<p className="p-7 text-muted-foreground">Loading your dashboard…</p>}><Content/></Suspense>}
