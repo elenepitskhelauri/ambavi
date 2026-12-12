@@ -36,6 +36,19 @@ const CSS = `
 .amb-logo-row{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:clamp(10px,2.5cqi,32px)}
 .amb-logo{flex:0 1 auto;display:flex;align-items:center;gap:.45rem;color:#fff;opacity:.94;font-family:var(--font-display);font-weight:600;font-size:clamp(.72rem,.62rem+.4cqi,.92rem);letter-spacing:.02em;white-space:nowrap}
 .amb-logo i{width:6px;height:6px;border-radius:999px;background:#F59E0B;display:inline-block}
+@container amb (width < 620px) {
+  .amb-logo {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  .amb-logo i {
+    flex-shrink: 0;
+  }
+}
 @container amb (width < 620px){.amb-logo-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem 1rem;justify-items:start}.amb-logo:last-child{grid-column:1/-1}.amb-frame{padding-top:clamp(48px,12cqi,72px)}.amb-actions{width:100%;flex-direction:column}.amb-btn{width:100%}}
 @media (prefers-reduced-motion:no-preference){
  .amb-title{animation:ambRise .7s cubic-bezier(.2,.7,.2,1) both}
