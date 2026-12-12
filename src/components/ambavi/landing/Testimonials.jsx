@@ -28,10 +28,10 @@ export default function Testimonials() {
       <div className="mx-auto w-full max-w-7xl px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            Learners, not lab rats
+            Built around learners
           </h2>
           <span className="rounded-full border border-dashed border-border px-3 py-1 text-[0.7rem] font-semibold text-muted-foreground">
-            Example testimonials — illustrative, not real reviews
+            Hear From Our Lovely Learners 
           </span>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">

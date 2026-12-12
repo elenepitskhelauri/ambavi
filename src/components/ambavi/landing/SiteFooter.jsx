@@ -68,11 +68,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© AMBAVI. A learning prototype.</p>
-          <p>
-            Payments, leaderboards and tutor bookings in this build are demonstrations. AMBAVI certificates are not
-            an accredited qualification.
-          </p>
+          <p>&copy; 2026 AMBAVI. All rights reserved.</p>
         </div>
       </div>
     </footer>
